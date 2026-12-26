@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The logic mobile</title>
+<meta name="claude:search" content="A puzzle game that teaches the ten laws of Boolean algebra. An expression hangs as a swaying Calder-style mobile on a marigold wall; the player picks a joint, applies a law, and the extra pieces drop off. In English and Arabic (العربية), with a right-to-left layout. Includes eleven puzzles, a truth table check, a step log, an operator count and a solver for typed expressions. Also known as a Boolean expression simplifier or logical equivalence game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Noto+Sans+Math&family=Reem+Kufi:wght@500;600;700&family=Readex+Pro:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --wall:light-dark(#f6c022,#1a2a66);--shade:light-dark(#dda40f,#121e4d);--ink:light-dark(#17130c,#f7f3e6);--hub:light-dark(#17130c,#f7f3e6);--hubi:light-dark(#fff,#17130c);
+ --paper:light-dark(#fff,#101a42);--line:light-dark(#d9d5ca,#33437f);--soft:light-dark(#5d574a,#bcc4e4);
+ --band:light-dark(#17130c,#0a1130);--bandi:#fff;--red:light-dark(#d92a17,#ff5a43);--on:light-dark(#fff,#ffe27a);
+ --v0:light-dark(#d92a17,#ff5a43);--v1:light-dark(#1747b8,#5fb4ff);--v2:light-dark(#17130c,#f6c022);--v3:light-dark(#f7a8bb,#f7a8bb);
+ --i0:light-dark(#fff,#17130c);--i1:light-dark(#fff,#17130c);--i2:light-dark(#fff,#17130c);--i3:#17130c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--wall);color:var(--ink);font:17px/1.45 Jost,Futura,"Century Gothic","Readex Pro","Noto Sans Math",sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 340px;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2,h3,p,ol{margin:0}
+.math{font-family:Jost,Futura,"Century Gothic","Readex Pro","Noto Sans Math","STIX Two Math","DejaVu Sans",sans-serif}
+
+header{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:6px 20px;background:var(--band);color:var(--bandi)}
+header>button{font-weight:600;font-size:19px;min-height:44px;white-space:nowrap;padding:0}
+nav{display:flex;gap:4px;overflow-x:auto;margin-inline:auto 0;padding:3px}
+nav button{flex:none;min-width:44px;height:44px;border-radius:22px;padding:0 6px;position:relative;font-weight:500}
+nav button:hover{background:#ffffff26}
+nav button[aria-current=true]{background:#fff;color:#17130c}
+nav button i{position:absolute;left:0;right:0;bottom:3px;height:5px;display:flex;gap:3px;justify-content:center}
+nav button i b{width:5px;height:5px;border-radius:50%;background:#f6c022}
+nav button[aria-current=true] i b{background:#d92a17}
+nav button:last-child{padding:0 14px}
+
+#stage{position:relative;overflow:hidden;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hubs button{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%}
+#cap{position:absolute;inset-inline-start:24px;top:18px;width:min(330px,34%);z-index:2;pointer-events:none}
+#cap>*{pointer-events:auto}
+#cap h2{font-size:32px;line-height:1.05;font-weight:600;margin-bottom:8px}
+#foot,#win{position:absolute;left:24px;right:24px;bottom:16px;z-index:2;pointer-events:none}
+#foot>*,#win>*{pointer-events:auto}
+#now{font-size:clamp(21px,2.5vw,32px);line-height:1.25;font-weight:500}
+mark{background:var(--red);color:light-dark(#fff,#17130c);border-radius:6px;padding:0 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#coach{min-height:25px;max-width:68ch;margin:4px 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);font-weight:500;background:var(--wall)}
+.btn:hover{background:var(--ink);color:var(--wall)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.go{background:var(--ink);color:var(--wall)}
+.go:hover{background:var(--red);border-color:var(--red);color:light-dark(#fff,#17130c)}
+#own{margin-top:10px;display:grid;gap:8px}
+#own input{width:100%;height:46px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);padding:0 12px}
+#own .row button:not(.btn){text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 6px 0 0;font-size:15px}
+#own #ex{gap:0 8px}
+#err{font-weight:600}
+#win h2{font-size:38px;line-height:1.05;font-weight:600}
+#win p{max-width:60ch;margin:6px 0 12px}
+
+aside{background:var(--paper);padding:18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+aside h3{font-size:17px;font-weight:600;margin-bottom:6px}
+#ops{display:flex;align-items:baseline;gap:10px}
+#ops strong{font-size:46px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+#pegs{display:flex;gap:4px;margin-top:10px;height:14px}
+#pegs b{flex:1;max-width:26px;border-radius:7px;background:var(--red);transition:background .4s,transform .4s}
+#pegs b.off{background:var(--line);transform:scaleY(.4)}
+#log{list-style:none;padding:0;display:grid;gap:8px;align-content:start;overflow-y:auto}
+aside section:last-child{flex:1 0 150px;display:flex;flex-direction:column}
+#log{flex:1 1 0}
+#log li{line-height:1.3}
+#log b{font-weight:600;display:block;font-size:15px;color:var(--red)}
+#log li:first-child b{color:var(--soft)}
+table{border-collapse:collapse;width:100%;text-align:center;font-size:16px}
+th{font-weight:600;padding:2px 4px 4px;border-bottom:2px solid var(--ink)}
+td{padding:0;border-bottom:1px solid var(--line);height:30px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:light-dark(#fdf0c4,#24336f)}
+tbody tr.live{background:var(--wall);color:var(--ink)}
+td button{width:100%;height:30px;padding:0}
+td.res{font-weight:600}
+td.f{color:var(--soft)}
+tr.live td.f{color:inherit}
+tr.ok td:last-child::after{content:" ✓";color:var(--red)}
+aside small{font-size:15px;color:var(--soft);display:block;margin-top:6px}
+
+#rack{grid-column:1/-1;background:var(--band);color:var(--bandi);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 20px 12px}
+#rack button{text-align:start;min-height:52px;padding:5px 14px;border-radius:10px;background:#ffffff1c;line-height:1.25;position:relative;transition:background .15s,transform .15s}
+#rack button:not(.fresh,.hot):hover{background:#ffffff38}
+#rack button:active{transform:translateY(2px)}
+#rack b{font-weight:600;display:block}
+#rack span{display:flex;flex-wrap:wrap;gap:0 16px;height:20px;overflow:hidden;font-size:14.5px;white-space:nowrap;color:#e6e1d3}
+#rack .fresh{background:#fff;color:#17130c}#rack .fresh span{color:#4b4537}
+#rack .hot{background:#f6c022;color:#17130c}#rack .hot span{color:#17130c}
+#rack button[aria-disabled=true]{opacity:.6}
+.no{animation:no .35s}
+@keyframes no{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+
+#intro{display:none}
+.start{grid-template-columns:minmax(0,1fr)}
+.start :is(header,aside,#rack,#cap,#foot,#win,#hubs){display:none!important}
+.start #stage{grid-row:1/-1}
+.start #intro{display:block;position:absolute;inset-inline-start:max(6vw,20px);bottom:max(7vh,24px);width:min(480px,calc(100% - 40px));z-index:3}
+#intro h1{font-size:clamp(46px,7.5vw,96px);line-height:.92;font-weight:700;letter-spacing:-.025em;margin-bottom:18px}
+#intro p{font-size:19px;margin-bottom:18px;max-width:42ch}
+#demo{position:absolute;z-index:3;display:none;inset-inline-end:max(6vw,20px);bottom:max(7vh,24px);text-align:end;pointer-events:none}
+.start #demo{display:block}
+#demo b{display:block;font-size:30px;font-weight:600;line-height:1.1}
+#demo span{font-size:22px}
+
+[dir=rtl] body{line-height:1.6}
+[dir=rtl] :is(h1,h2){font-family:Jost,"Reem Kufi","Readex Pro",sans-serif}
+[dir=rtl] #intro h1{letter-spacing:0;line-height:1.12;font-size:clamp(46px,7vw,92px)}
+[dir=rtl] :is(#cap h2,#win h2){line-height:1.3}
+[dir=rtl] :is(#now,#demo span){direction:ltr;text-align:right}
+[dir=rtl] #demo span{display:block;text-align:left}
+[dir=rtl] #rack span{direction:ltr;justify-content:flex-end}
+[dir=rtl] #rack b{font-size:16px}
+[dir=rtl] #ex{justify-content:flex-end}
+#log small{display:inline;margin:0 6px;color:inherit;font-weight:400}
+#rack small{font-weight:400;font-size:14px;opacity:.8;margin-inline-start:6px}
+#log span{display:block;direction:ltr;width:fit-content;max-width:100%}
+@media(max-width:899px){
+ html,body{height:auto}
+ body{display:flex;flex-direction:column}
+ aside{order:2}
+ body.start{height:100vh;height:100dvh}
+ #stage{flex:none;display:flex;flex-direction:column}
+ .start #stage{flex:1}
+ #cap{position:relative;inset-inline-start:0;top:0;width:auto;padding:14px 16px 0}
+ #cap h2{font-size:28px;margin-bottom:4px}
+ #foot,#win{position:relative;left:0;right:0;bottom:0;margin:max(330px,42vh) 16px 14px}
+ .btn{padding:0 13px}
+ #tools{gap:6px}#tools .btn{padding:0 10px;font-size:15.5px}
+ #rack{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px}
+ #rack button{padding:5px 10px}
+ header{padding:4px 12px;flex-wrap:wrap;gap:0 16px;justify-content:space-between}
+ nav{order:3;width:100%}
+ header>button#home{font-size:17px}
+ aside{padding:20px 16px 32px;overflow:visible}aside section:last-child{display:block}
+ [dir=rtl] #rack small{display:block;margin:0;text-align:right}
+ #demo{bottom:auto;top:16px;inset-inline-end:16px}
+ #demo b{font-size:22px}#demo span{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="start">
+<header>
+ <button id="home">The logic mobile</button>
+ <nav id="nav" aria-label="Puzzles"></nav>
+ <button class="lang" style="font-size:16px;font-weight:500">العربية</button>
+ <button id="snd" aria-pressed="true" style="font-size:16px;font-weight:500">Sound on</button>
+</header>
+
+<section id="stage" aria-label="Expression mobile">
+ <canvas id="cv" aria-hidden="true"></canvas>
+ <div id="hubs"></div>
+ <div id="intro">
+  <h1>The logic mobile</h1>
+  <p>A logical expression can hang like a mobile. Use ten laws to cut away every piece it doesn’t need, without ever changing its truth table.</p>
+  <div class="row"><button class="btn go" id="play">Start playing</button><button class="btn" id="toOwn">Hang your own expression</button><button class="btn lang">العربية</button></div>
+ </div>
+ <div id="demo" aria-hidden="true"><b></b><span class="math"></span></div>
+ <div id="cap"><h2></h2><p class="math"></p>
+  <form id="own" hidden>
+   <label for="exp">Use AND, OR, NOT, T, F and brackets</label>
+   <input id="exp" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="160" value="NOT (NOT P AND Q) AND (P OR Q)">
+   <p id="err" role="alert" hidden></p>
+   <div class="row"><button class="btn go">Hang it</button></div>
+   <div class="row" id="ex" dir="ltr"></div>
+  </form>
+ </div>
+ <div id="foot">
+  <p id="now" class="math"></p>
+  <p id="coach" class="math" aria-live="polite"></p>
+  <div class="row" id="pick" hidden></div>
+  <div class="row" id="tools"><button class="btn" id="hint">Hint</button><button class="btn" id="undo">Undo</button><button class="btn" id="again">Start over</button><button class="btn" id="auto">Solve it for me</button></div>
+ </div>
+ <div id="win" hidden><h2></h2><p class="math"></p><div class="row"><button class="btn go" id="next">Next mobile</button><button class="btn" id="replay">Play it again</button></div></div>
+</section>
+
+<aside>
+ <section><h3>Operators left</h3><div id="ops"><strong></strong><span></span></div><div id="pegs" aria-hidden="true"></div></section>
+ <section><h3>Truth table</h3><div id="tt"></div><small>Pick a row to send those values up the wires.</small></section>
+ <section><h3>Steps</h3><ol id="log" class="math"></ol></section>
+</aside>
+<section id="rack" aria-label="Laws"></section>
+
+<script id="engine">
+// ---------- Logic engine: parser, laws, truth tables, solver ----------
+// Node: {id,t,...}  t: 'v' variable, 'c' constant, 'n' NOT, '&' AND, '|' OR.  Trees are never mutated.
+let ID=0;
+const mk=(t,o)=>({id:++ID,t,...o}), V=v=>mk('v',{v}), C=v=>mk('c',{v}), N=a=>mk('n',{a}), O=(t,a,b)=>mk(t,{a,b});
+const bin=n=>n.t==='&'||n.t==='|', flip=t=>t==='&'?'|':'&';
+const kids=n=>bin(n)?[n.a,n.b]:n.t==='n'?[n.a]:[];
+const walk=(n,f)=>{f(n);kids(n).forEach(k=>walk(k,f))};
+const list=n=>{const r=[];walk(n,x=>r.push(x));return r};
+const count=n=>(n.t==='v'||n.t==='c'?0:1)+kids(n).reduce((s,k)=>s+count(k),0);
+const wrap=(n,s)=>bin(n)?`(${s})`:s;
+const str=n=>n.t==='v'?n.v:n.t==='c'?(n.v?'T':'F'):n.t==='n'?'¬'+wrap(n.a,str(n.a)):wrap(n.a,str(n.a))+(n.t==='&'?' ∧ ':' ∨ ')+wrap(n.b,str(n.b));
+const eq=(a,b)=>a.t===b.t&&a.v===b.v&&kids(a).every((k,i)=>eq(k,kids(b)[i]));
+const vars=n=>[...new Set(list(n).filter(x=>x.t==='v').map(x=>x.v))].sort();
+const val=(n,e)=>n.t==='v'?e[n.v]:n.t==='c'?n.v:n.t==='n'?!val(n.a,e):n.t==='&'?val(n.a,e)&&val(n.b,e):val(n.a,e)||val(n.b,e);
+const rows=vs=>Array.from({length:2**vs.length},(_,i)=>Object.fromEntries(vs.map((v,j)=>[v,!(i>>(vs.length-1-j)&1)])));
+const clone=n=>({...n,id:++ID,src:n.id,...(n.a&&{a:clone(n.a)}),...(n.b&&{b:clone(n.b)})});
+
+// Parse errors carry a code and its details; the page words them in the current language.
+const fail=(k,...a)=>{throw Object.assign(Error(k),{k,a})};
+const WORDS={'و':'AND','أو':'OR','او':'OR','ليس':'NOT'};
+function parse(src){
+ const tk=[],re=/\s*(?:([A-Za-z]+|[ء-ي]+)|([01()])|(&&?|∧|·|\*)|(\|\|?|∨|\+)|([!~¬])|(\S))/gy;let m;
+ while((m=re.exec(src))){
+  const w=WORDS[m[1]]||m[1]?.toUpperCase();
+  if(m[6])fail('char',m[6]);
+  if(m[3]||w==='AND')tk.push('&');else if(m[4]||w==='OR')tk.push('|');else if(m[5]||w==='NOT')tk.push('!');
+  else if(w==='T'||w==='TRUE'||m[2]==='1')tk.push(true);else if(w==='F'||w==='FALSE'||m[2]==='0')tk.push(false);
+  else if(w){if(!/^[A-Z]$/.test(w))fail('word',m[1]);tk.push({v:w})}
+  else tk.push(m[2]);
+ }
+ if(!tk.length)fail('empty');
+ let i=0;
+ const name=x=>x===undefined?'':x==='&'?'AND':x==='|'?'OR':x==='!'?'NOT':x===true?'T':x===false?'F':x.v||x;
+ const or=()=>{let l=and();while(tk[i]==='|'){i++;l=O('|',l,and())}return l};
+ const and=()=>{let l=not();while(tk[i]==='&'){i++;l=O('&',l,not())}return l};
+ const not=()=>tk[i]==='!'?(i++,N(not())):atom();
+ const atom=()=>{
+  const x=tk[i++];
+  if(x?.v)return V(x.v);
+  if(x===true||x===false)return C(x);
+  if(x==='('){const e=or();if(tk[i]!==')')tk[i]===undefined?fail('open'):fail('before',name(tk[i]));i++;return e}
+  fail('need',name(x),i>1?name(tk[i-2]):'');
+ };
+ const e=or();
+ if(i<tk.length)tk[i]===')'?fail('close'):fail('join',name(tk[i-1]),name(tk[i]));
+ return e;
+}
+
+const LAWS=[
+ ['Identity',['P∧T ≡ P','P∨F ≡ P'],'needs a T under ∧, or an F under ∨'],
+ ['Domination',['P∨T ≡ T','P∧F ≡ F'],'needs a T under ∨, or an F under ∧'],
+ ['Idempotent',['P∨P ≡ P','P∧P ≡ P'],'needs the same thing on both arms'],
+ ['Double negation',['¬(¬P) ≡ P'],'needs one ¬ hanging directly from another'],
+ ['Complement',['P∨¬P ≡ T','P∧¬P ≡ F'],'needs something on one arm and its exact opposite on the other'],
+ ['Absorption',['P∨(P∧Q) ≡ P','P∧(P∨Q) ≡ P'],'needs one arm to appear again inside the other arm, under the opposite operator'],
+ ['Commutative',['P∨Q ≡ Q∨P','P∧Q ≡ Q∧P'],'needs an ∧ or ∨ joint with two arms to swap'],
+ ['Associative',['(P∨Q)∨R ≡ P∨(Q∨R)','(P∧Q)∧R ≡ P∧(Q∧R)'],'needs two joints of the same kind, one hanging from the other'],
+ ['De Morgan',['¬(P∧Q) ≡ ¬P∨¬Q','¬(P∨Q) ≡ ¬P∧¬Q'],'needs a ¬ directly above ∧ or ∨, or a ¬ on both arms'],
+ ['Distribution',['P∧(Q∨R) ≡ (P∧Q)∨(P∧R)','P∨(Q∧R) ≡ (P∨Q)∧(P∨R)'],'needs ∧ and ∨ stacked, or the same piece shared by both arms']
+];
+
+// Every rewrite possible exactly at node n: [lawIndex, newNode, fly], fly = {removedId: idItMergesInto}
+function rewrites(n){
+ const out=[],add=(l,x,fly)=>out.push([l,x,fly||{}]);
+ const pair=(gone,keep,f={})=>{f[gone.id]=keep.id;kids(gone).forEach((k,i)=>pair(k,kids(keep)[i],f));return f};
+ if(n.t==='n'){
+  const m=n.a;
+  if(m.t==='n')add(3,m.a);
+  if(m.t==='c'){const c=C(!m.v);add(4,c,{[n.id]:c.id,[m.id]:c.id})} // ¬T ≡ F and ¬F ≡ T follow from Complement
+  if(bin(m))add(8,{...m,t:flip(m.t),a:{...n,a:m.a},b:{...N(m.b),src:n.id}});
+  return out;
+ }
+ if(!bin(n))return out;
+ const {t,a,b}=n,and=t==='&',op=flip(t);
+ for(const [x,y] of [[a,b],[b,a]]){
+  if(x.t==='c')x.v===and?add(0,y):add(1,x);
+  if(y.t==='n'&&eq(y.a,x)){const c=C(!and),f={};list(n).forEach(k=>f[k.id]=c.id);add(4,c,f)}
+  if(y.t===op&&(eq(y.a,x)||eq(y.b,x)))add(5,x);
+  if(y.t===op){const L=x===a,p=L?[x,y.a]:[y.a,x],q=L?[clone(x),y.b]:[y.b,clone(x)];
+   add(9,{...y,a:{...n,a:p[0],b:p[1]},b:{...O(t,q[0],q[1]),src:n.id}})}
+ }
+ if(eq(a,b))add(2,a,pair(b,a));
+ add(6,{...n,a:b,b:a});
+ if(a.t===t)add(7,{...n,a:a.a,b:{...a,a:a.b,b}});
+ if(b.t===t)add(7,{...n,a:{...b,a,b:b.a},b:b.b});
+ if(a.t==='n'&&b.t==='n')add(8,{...a,a:{...n,t:op,a:a.a,b:b.a}},{[b.id]:a.id});
+ if(a.t===op&&b.t===op)for(const [x,y] of [[a.a,a.b],[a.b,a.a]])for(const [p,q] of [[b.a,b.b],[b.b,b.a]])
+  if(eq(x,p))add(9,{...a,a:x,b:{...n,a:y,b:q}},pair(p,x));
+ return out;
+}
+const swap=(r,id,x)=>r.id===id?x:{...r,...(r.a&&{a:swap(r.a,id,x)}),...(r.b&&{b:swap(r.b,id,x)})};
+// All moves on a tree, with duplicates (same law, joint and result) removed.
+function moves(root,only){
+ const seen=new Set(),out=[];
+ walk(root,n=>{if(only&&n.id!==only)return;
+  for(const [law,x,fly] of rewrites(n)){const tree=swap(root,n.id,x),k=law+'/'+n.id+'/'+str(tree);
+   if(!seen.has(k)){seen.add(k);out.push({law,id:n.id,to:x.id,tree,fly})}}});
+ return out;
+}
+// Fewest operators any equivalent formula could have: joins for each variable that matters, plus a NOT if it isn't monotone.
+function floorOps(n){
+ const vs=vars(n),rs=rows(vs);let need=0,not=0;
+ for(const v of vs){let m=0;for(const r of rs)if(r[v]){const hi=val(n,r),lo=val(n,{...r,[v]:false});if(hi!==lo)m=1;if(lo&&!hi)not=1}need+=m}
+ return Math.max(0,need-1)+not;
+}
+// Best-first search. Shorter forms are tried first, visited forms are remembered, and time, size and state count are capped.
+function solve(root,allowed=10,ms=500){
+ const floor=floorOps(root),cap=count(root)+4,q=[],seen=new Set([str(root)]),end=Date.now()+ms;
+ const push=s=>{const f=s.d+s.c;(q[f]||=[]).push(s)};
+ let best={t:root,c:count(root),d:0},low=0;push(best);
+ for(let n=0;n<20000;n++){
+  low=q.findIndex(b=>b?.length);if(low<0||Date.now()>end)break;
+  const s=q[low].shift();
+  if(s.c<best.c)best=s;
+  if(best.c<=floor)break;
+  for(const m of moves(s.t)){if(m.law>=allowed)continue;const c=count(m.tree),k=str(m.tree);
+   if(c<=cap&&!seen.has(k)){seen.add(k);push({t:m.tree,c,d:s.d+1,p:s,m})}}
+ }
+ const path=[];for(let s=best;s.p;s=s.p)path.unshift(s.m);
+ return {path,ops:best.c,proven:best.c<=floor};
+}
+// name, expression, laws unlocked, fewest steps, lesson
+const LEVELS=[
+ ['Dead weight','(P AND T) OR F',1,2,'Joining T with ∧, or F with ∨, changes nothing. Pick a joint, then the Identity law, to drop the dead weight.'],
+ ['One side wins','(Q OR T) AND P',2,2,'If one arm of an ∨ is already T, the other arm can’t matter. That is Domination.'],
+ ['Twins','(P AND Q) OR (P AND Q)',3,1,'Saying the same thing twice adds nothing. Idempotent merges matching arms.'],
+ ['Not not','NOT NOT P AND NOT NOT (Q OR Q)',4,3,'Two ¬ in a row cancel out, whatever hangs beneath them.'],
+ ['Opposites','(P OR NOT P) AND (Q OR (R AND NOT R))',5,4,'Something or its opposite is always T. Something and its opposite is always F.'],
+ ['Already covered','(P OR (P AND Q)) AND (P OR R)',6,2,'If P alone is enough, “P and also Q” adds nothing. Absorption removes the whole arm.'],
+ ['Regroup','(P OR Q) OR P',8,3,'The two P’s are on different joints. Commutative swaps two arms and Associative regroups them, so matching pieces can meet.'],
+ ['Break the line','NOT (NOT P OR NOT Q)',9,2,'De Morgan moves a ¬ through a joint and flips it: ∧ becomes ∨, ∨ becomes ∧. It works in both directions.'],
+ ['Common piece','(P AND Q) OR (P AND NOT Q)',10,3,'P hangs on both arms. Distribution, used backwards, pulls out the shared piece.'],
+ ['Chain reaction','NOT (NOT P AND Q) AND (P OR Q)',10,5,'Every law is unlocked. Which one exposes a shared piece?'],
+ ['Grow to shrink','((P AND Q) OR (NOT P AND Q)) OR (P AND NOT Q)',10,6,'The first few cuts come easily, then nothing seems to fit. Sometimes the mobile has to grow before it can shrink.']
+];
+</script>
+<script id="words">
+// ---------- Words: every sentence the page shows, in both languages ----------
+// iso() keeps a formula left to right inside Arabic text.
+const iso=x=>`\u2066${x}\u2069`;
+const tfs=(vs,e)=>vs.map(v=>`${v} = ${e[v]?'T':'F'}`).join(', ');
+const TEXT={
+en:{dir:'ltr',other:'العربية',title:'The logic mobile',
+ ui:{'#home':'The logic mobile','#intro h1':'The logic mobile','#intro p':'A logical expression can hang like a mobile. Use ten laws to cut away every piece it doesn’t need, without ever changing its truth table.',
+  '#play':'Start playing','#toOwn':'Hang your own expression','#own label':'Use AND, OR, NOT, T, F and brackets','#own .go':'Hang it','#hint':'Hint','#undo':'Undo','#again':'Start over','#replay':'Play it again',
+  'aside section:nth-child(1) h3':'Operators left','aside section:nth-child(2) h3':'Truth table','aside section:nth-child(3) h3':'Steps','aside small':'Pick a row to send those values up the wires.'},
+ aria:{'#nav':'Puzzles','#stage':'Expression mobile','#rack':'Laws'},
+ law:i=>LAWS[i][0],need:i=>LAWS[i][2],level:i=>[LEVELS[i][0],LEVELS[i][4]],
+ own:'Your own',sound:on=>on?'Sound on':'Sound off',auto:on=>on?'Stop':'Solve it for me',before:'Before',now:'Now',start:'Start',
+ pick:'Pick a joint on the mobile.',short:'This one is already as short as the solver can make it.',picked:x=>`Picked ${x}. Now choose the law that fits it.`,
+ joint:(t,x)=>`${t} joint: ${x}`,puzzle:(i,n,b)=>`Puzzle ${i}, ${n}${b?`, ${b} of 3`:''}`,test:x=>`Test ${x}`,
+ live:(e,v)=>`With ${e}, the mobile gives ${v}. Solid pieces are true, hollow ones false.`,
+ from:(a,pc)=>pc<0?`from ${a}, ${-pc}% more for now`:`from ${a}, ${pc}% fewer`,
+ did:(l,d)=>`${l}. ${d>0?`${d} operator${d>1?'s':''} gone.`:d<0?'It grew, which is fine if it opens up a better move.':'Same size, new shape.'}`,
+ locked:(l,n)=>`${l} unlocks at puzzle ${n}.`,first:'Pick a joint on the mobile first, then a law.',
+ no:(l,need,a,b)=>`${l} ${need}. ${b?`Here the arms are ${a} and ${b}.`:`Here the ¬ holds ${a}.`}`,
+ many:l=>`${l} can go more than one way here. Choose the result you want.`,checking:'Checking every row of the truth table.',
+ head:(k,x)=>k==='auto'?`It comes down to ${x}`:k==='best'?'Perfectly cut':'All cut down',
+ won:(eqv,a,b,pc,n,par,same,rs,proven)=>`${eqv}. ${a} operators became ${b}: ${pc}% fewer, in ${n} step${n>1?'s':''}${n>par?` (it can be done in ${par})`:''}. ${same===rs?`All ${rs} truth table rows match`:`${same} of ${rs} rows match`}.${proven?'':' This is the shortest form the solver found.'}`,
+ next:last=>last?'Hang your own':'Next mobile',stuck:'The solver can’t shorten this any further. Undo a step or start over.',done:'The solver can’t shorten this any further.',
+ try:(l,x)=>`Try ${l} on ${x}.`,fits:(l,x)=>`${l} fits ${x}.`,stopped:'Stopped. Carry on from here.',undone:'Step undone.',
+ err:{char:c=>`“${c}” isn’t something I can read. Use letters, AND, OR, NOT and brackets.`,word:w=>`“${w}” isn’t a variable. Use single letters A to Z with AND or OR between them.`,empty:()=>'Type an expression first, for example P AND (P OR Q).',
+  open:()=>'A bracket was opened but never closed.',close:()=>'There is a closing bracket with no opening one.',before:x=>`Expected AND, OR or a closing bracket before ${x}.`,
+  need:(x,y)=>`Expected a variable, T, F or an opening bracket, but found ${x||'the end'}${y?` after ${y}`:' at the start'}.`,join:(a,b)=>`Put AND or OR between ${a} and ${b}.`,
+  vars:()=>'Use four variables or fewer, so the truth table stays readable.',ops:n=>`That has ${n} operators. The wall fits 16 or fewer.`}},
+ar:{dir:'rtl',other:'English',title:'المعلّقة المنطقية',
+ ui:{'#home':'المعلّقة المنطقية','#intro h1':'المعلّقة المنطقية','#intro p':'كل عبارة منطقية يمكن أن تتدلّى مثل معلّقة فنية. استخدم القوانين العشرة لتقصّ كل قطعة لا تحتاجها العبارة، من دون أن يتغيّر جدول صوابها.',
+  '#play':'ابدأ اللعب','#toOwn':'علّق عبارتك الخاصة','#own label':'استخدم AND وOR وNOT وT وF والأقواس','#own .go':'علّقها','#hint':'تلميح','#undo':'تراجع','#again':'من البداية','#replay':'العبها مجددًا',
+  'aside section:nth-child(1) h3':'الروابط المتبقية','aside section:nth-child(2) h3':'جدول الصواب','aside section:nth-child(3) h3':'الخطوات','aside small':'اختر صفًّا لترى قيمه تسري في الأسلاك.'},
+ aria:{'#nav':'الألغاز','#stage':'معلّقة العبارة','#rack':'القوانين'},
+ laws:[['العنصر المحايد','يحتاج إلى T تحت ∧، أو F تحت ∨'],['الهيمنة','يحتاج إلى T تحت ∨، أو F تحت ∧'],['تساوي القوى','يحتاج إلى الشيء نفسه على الطرفين'],['النفي المزدوج','يحتاج إلى ¬ معلّق مباشرةً تحت ¬ آخر'],
+  ['المتمّم','يحتاج إلى شيء على طرف ونقيضه تمامًا على الطرف الآخر'],['الامتصاص','يحتاج إلى أن يظهر أحد الطرفين مرة أخرى داخل الطرف الآخر، تحت الرابط المعاكس'],['التبديل','يحتاج إلى مفصل ∧ أو ∨ له طرفان يتبادلان مكانيهما'],
+  ['التجميع','يحتاج إلى مفصلين من النوع نفسه، أحدهما معلّق بالآخر'],['دي مورغان','يحتاج إلى ¬ فوق ∧ أو ∨ مباشرةً، أو إلى ¬ على كلا الطرفين'],['التوزيع','يحتاج إلى ∧ و∨ أحدهما تحت الآخر، أو إلى قطعة مشتركة بين الطرفين']],
+ levels:[['حمل زائد','ربط T بواسطة ∧، أو ربط F بواسطة ∨، لا يغيّر شيئًا. اختر مفصلًا، ثم قانون العنصر المحايد، لتُسقط الحمل الزائد.'],
+  ['طرف واحد يكفي','إذا كان أحد طرفي ∨ هو T، فلا أهمية للطرف الآخر. هذا هو قانون الهيمنة.'],
+  ['توأمان','تكرار الشيء نفسه لا يضيف جديدًا. قانون تساوي القوى يدمج الطرفين المتطابقين.'],
+  ['نفي النفي','إذا تتالى نفيان ¬ ألغى أحدهما الآخر، مهما كان المعلّق تحتهما.'],
+  ['أضداد','الشيء أو نقيضه: صواب دائمًا، أي T. الشيء ونقيضه معًا: خطأ دائمًا، أي F.'],
+  ['مشمول أصلًا','إذا كانت P وحدها تكفي، فإن إضافة «P وأيضًا Q» لا تغيّر شيئًا. قانون الامتصاص يزيل الطرف كاملًا.'],
+  ['إعادة ترتيب','قطعتا P معلّقتان على مفصلين مختلفين. التبديل يعكس الطرفين، والتجميع يعيد جمع المفاصل، حتى تلتقي القطع المتطابقة.'],
+  ['اقلب المفصل','قانون دي مورغان يمرّر ¬ عبر المفصل ويقلبه: ∧ تصير ∨، و∨ تصير ∧. وهو يعمل في الاتجاهين.'],
+  ['القطعة المشتركة','P معلّقة على الطرفين. قانون التوزيع، بالاتجاه العكسي، يُخرج القطعة المشتركة.'],
+  ['تفاعل متسلسل','كل القوانين متاحة الآن. أيّها يكشف قطعة مشتركة؟'],
+  ['تكبر لكي تصغر','القصّات الأولى سهلة، ثم يبدو أن لا شيء يناسب. أحيانًا يجب أن تكبر المعلّقة قبل أن تصغر.']],
+ law(i){return this.laws[i][0]},need(i){return this.laws[i][1]},level(i){return this.levels[i]},
+ own:'عبارتك',sound:on=>on?'الصوت يعمل':'الصوت متوقف',auto:on=>on?'إيقاف':'اعرض الحل',before:'قبل',now:'الآن',start:'البداية',
+ pick:'اختر مفصلًا في المعلّقة.',short:'هذه العبارة في أقصر صورة يستطيع الحلّال الوصول إليها.',picked:x=>`اخترتَ ${iso(x)}. اختر الآن القانون المناسب.`,
+ joint:(t,x)=>`مفصل ${t}: ${iso(x)}`,puzzle:(i,n,b)=>`اللغز ${i}، ${n}${b?`، ${b} من 3`:''}`,test:x=>`جرّب ${iso(x)}`,
+ live:(e,v)=>`عندما ${iso(e)} تعطي المعلّقة ${v}. القطع الممتلئة صائبة والمفرّغة خاطئة.`,
+ from:(a,pc)=>pc<0?`من أصل ${a}، أكثر بنسبة ${-pc}% مؤقتًا`:`من أصل ${a}، أقل بنسبة ${pc}%`,
+ did:(l,d)=>`${l}: ${d>0?`نقص عدد الروابط بمقدار ${d}.`:d<0?'كبرت المعلّقة، ولا بأس إن فتح ذلك خطوة أفضل.':'الحجم نفسه بشكل جديد.'}`,
+ locked:(l,n)=>`يُفتح قانون ${l} في اللغز ${n}.`,first:'اختر مفصلًا في المعلّقة أولًا، ثم اختر القانون.',
+ no:(l,need,a,b)=>`قانون ${l} ${need}. ${b?`الطرفان هنا: ${iso(a)} و ${iso(b)}.`:`المعلّق تحت ¬ هنا: ${iso(a)}.`}`,
+ many:l=>`يمكن تطبيق قانون ${l} هنا بأكثر من طريقة. اختر النتيجة التي تريدها.`,checking:'نتحقق من كل صفوف جدول الصواب.',
+ head:(k,x)=>k==='auto'?`النتيجة: ${iso(x)}`:k==='best'?'قصّ مثالي':'اكتمل التبسيط',
+ won:(eqv,a,b,pc,n,par,same,rs,proven)=>`${iso(eqv)}. كان عدد الروابط ${a} فأصبح ${b}، أي أقل بنسبة ${pc}%. عدد الخطوات: ${n}${n>par?` (وأقل عدد ممكن ${par})`:''}. ${same===rs?'كل صفوف جدول الصواب متطابقة':'الصفوف المتطابقة'} (${same} من ${rs}).${proven?'':' هذه أقصر صورة وجدها الحلّال.'}`,
+ next:last=>last?'علّق عبارتك':'المعلّقة التالية',stuck:'لا يستطيع الحلّال اختصارها أكثر. تراجع خطوة أو ابدأ من جديد.',done:'لا يستطيع الحلّال اختصارها أكثر.',
+ try:(l,x)=>`جرّب قانون ${l} على ${iso(x)}.`,fits:(l,x)=>`قانون ${l} يناسب ${iso(x)}.`,stopped:'توقّف الحل. أكمل من هنا.',undone:'تم التراجع عن الخطوة.',
+ err:{char:c=>`الرمز «${iso(c)}» غير مفهوم. استخدم الحروف وAND وOR وNOT والأقواس.`,word:w=>`«${iso(w)}» ليس متغيّرًا. استخدم حرفًا واحدًا من A إلى Z، وضع AND أو OR بين الحروف.`,empty:()=>`اكتب عبارة أولًا، مثل ${iso('P AND (P OR Q)')}.`,
+  open:()=>'هناك قوس مفتوح لم يُغلق.',close:()=>'هناك قوس إغلاق بلا قوس فتح.',before:x=>`يجب أن يأتي AND أو OR أو قوس إغلاق قبل ${iso(x)}.`,
+  need:(x,y)=>`المتوقع هنا متغيّر أو T أو F أو قوس فتح، لكن الموجود ${x?iso(x):'نهاية العبارة'}${y?` بعد ${iso(y)}`:' في البداية'}.`,join:(a,b)=>`ضع AND أو OR بين ${iso(a)} و ${iso(b)}.`,
+  vars:()=>'استخدم أربعة متغيّرات على الأكثر ليبقى جدول الصواب مقروءًا.',ops:n=>`عدد الروابط هنا ${n}، والحد الأقصى 16.`}}
+};
+</script>
+<script>
+{
+// ---------- Game ----------
+const $=s=>document.querySelector(s),body=document.body,stage=$('#stage'),cv=$('#cv'),g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let S={lvl:0,tree:null,start:null,hist:[],log:[],vs:[]},sel=0,env=null,run=0,won=false,busy=false,helped=false,goal={ops:0,par:0,proven:true},hot=null;
+let lang='en',t9=TEXT.en;
+let best={};try{best=JSON.parse(localStorage.logicMobile||'{}')||{}}catch{}
+const EX=['P OR (P AND Q)','NOT (P OR NOT Q)','(P OR Q) AND (P OR R)','(A AND B) OR (A AND NOT B) OR C'];
+const own=()=>S.lvl>=LEVELS.length, unlocked=()=>own()?10:LEVELS[S.lvl][2];
+
+// Sound: one struck-metal note, pitched by law
+let ac,sound=true;
+function ping(i,vol=.12){if(!sound||body.className)return;try{ac||=new AudioContext();const t=ac.currentTime,f=330*2**([0,2,4,7,9,12,14,16,19,21][i%10]/12);
+ [[1,1],[2.76,.35]].forEach(([k,v])=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f*k;a.gain.setValueAtTime(vol*v,t);a.gain.exponentialRampToValueAtTime(.0001,t+1.3/k);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+1.4)})}catch{}}
+
+// ---------- Mobile: layout, springs, drawing ----------
+const B=new Map();let W=0,H=0,U=80,R=90,cx=0,top0=0,sc=1,clock=0,bits=[],rings=[],K={};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function measure(n){
+ const b=B.get(n.id);
+ if(bin(n)){const [A,D]=[measure(n.a),measure(n.b)],d=A.r+D.l,wa=list(n.a).length,wb=list(n.b).length;
+  b.L=Math.min(.7,Math.max(.3,wb/(wa+wb)))*d;b.Rr=d-b.L; // the heavier side gets the shorter arm, like a real lever
+  return{l:Math.max(b.L+A.l,D.l-b.Rr),r:Math.max(b.Rr+D.r,A.r-b.L),h:1+Math.max(A.h+(n.t==='&'?.14:-.14),D.h+(n.t==='&'?.14:-.14))}}
+ b.L=b.Rr=0;
+ if(n.t==='n'){const A=measure(n.a);return{l:Math.max(A.l,.4),r:Math.max(A.r,.4),h:A.h+.72}}
+ return{l:.55,r:.55,h:0};
+}
+function fit(){
+ W=stage.clientWidth;H=stage.clientHeight;const d=devicePixelRatio||1;
+ if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}
+ g.setTransform(d,0,0,d,0,0);
+ if(!S.tree)return;
+ const m=measure(S.tree),intro=body.className==='start',cap=$('#cap'),ft=won?$('#win'):$('#foot'),wide=W>640;
+ let x0=intro&&W>900?W*.36:wide&&!intro&&W>820?Math.min(354,W*.34+24):0,w=W-x0;
+ const capB=intro||x0?0:cap.offsetHeight;
+ const bot=intro?(W>900?140:H-$('#intro').offsetTop+16):ft.offsetHeight+26;
+ const hang=intro?H*(W>900?.13:.14):(capB?44:Math.min(70,H*.12));
+ U=Math.min(intro?150:112,(w-44)/(m.l+m.r));R=Math.min(intro?170:128,(H-capB-hang-bot-64)/Math.max(1,m.h));R=Math.max(R,44);
+ top0=capB;cx=(t9.dir==='rtl'?0:x0)+w/2+(m.l-m.r)*U/2;fit.hang=hang;
+}
+function place(n,x,y,dt){
+ const b=B.get(n.id);b.tx=x;b.ty=y;
+ const th=b.ang+(calm?0:Math.sin(clock*.7+b.ph)*.022),c=Math.cos(th),s=Math.sin(th);
+ if(bin(n)){const e=(n.t==='&'?.14:-.14)*R;
+  [[n.a,-b.L*U],[n.b,b.Rr*U]].forEach(([k,ax],i)=>{const sw=(b.sw+(calm?0:Math.sin(clock*.9+b.ph+i*2)*.03))*R;
+   place(k,x+ax*c-e*s+sw,y+ax*s+e*c+R,dt)})}
+ else if(n.t==='n')place(n.a,x+th*R*.5,y+.72*R,dt);
+}
+const pos=b=>[b.tx+b.ox,b.ty+b.oy];
+function setTree(t,mv){
+ const old=new Map(B),spot=mv&&old.get(mv.id),keep=new Set(),oldPos=new Map([...old].map(([i,b])=>[i,pos(b)]));
+ const oldNodes=S.tree&&body.dataset.hung?list(S.tree):[];
+ walk(t,n=>{keep.add(n.id);if(!B.has(n.id))B.set(n.id,{ox:0,oy:0,vx:0,vy:0,ang:0,av:0,sw:0,sv:0,s:mv?.2:1,ph:rnd(0,6),dl:0,dr:0,fresh:true})});
+ oldNodes.forEach(n=>{if(keep.has(n.id))return;const [x,y]=oldPos.get(n.id),b=old.get(n.id),to=mv?.fly[n.id];
+  if(!calm)bits.push({n,x,y,x0:x,y0:y,vx:rnd(-90,90),vy:rnd(-160,-20),rot:b.ang,vr:rnd(-3,3),s:sc,L:b.dl,Rr:b.dr,to,t:0});
+  B.delete(n.id)});
+ S.tree=t;body.dataset.hung=1;fit();place(t,cx,top0+fit.hang,0);
+ walk(t,n=>{const b=B.get(n.id),p=oldPos.get(n.id)||oldPos.get(n.src)||(spot&&oldPos.get(mv.id));
+  if(b.fresh){b.dl=b.L;b.dr=b.Rr;delete b.fresh}
+  if(p){b.ox=p[0]-b.tx;b.oy=p[1]-b.ty}else if(!calm){b.ox=rnd(-30,30);b.oy=-H*rnd(.7,1.1)} // new mobile drops in from the ceiling
+  if(calm)b.ox=b.oy=0,b.s=1;
+  else{b.av+=rnd(-1,1)*(mv?.9:1.5);b.sv+=rnd(-1,1)*.7}});
+ if(mv&&B.get(mv.to)&&!calm)rings.push({id:mv.to,t:0});
+ hubs();
+}
+function tick(dt){
+ clock+=dt;const damp=Math.exp(-5.2*dt),d2=Math.exp(-1.1*dt),l=1-Math.exp(-9*dt);
+ sc+=(Math.min(1.25,Math.max(.5,Math.min(U/88,R/88)))-sc)*l;
+ for(const b of B.values()){
+  b.vx+=-85*b.ox*dt;b.vy+=-85*b.oy*dt;b.vx*=damp;b.vy*=damp;b.ox+=b.vx*dt;b.oy+=b.vy*dt;
+  b.av+=-16*b.ang*dt;b.av*=d2;b.ang+=b.av*dt;b.ang=Math.max(-.3,Math.min(.3,b.ang));
+  b.sv+=-20*b.sw*dt;b.sv*=d2;b.sw+=b.sv*dt;b.sw=Math.max(-.25,Math.min(.25,b.sw));
+  b.s+=(1-b.s)*l;b.dl+=(b.L-b.dl)*l;b.dr+=(b.Rr-b.dr)*l;
+ }
+ bits=bits.filter(p=>{p.t+=dt;
+  const b=p.to&&B.get(p.to);
+  if(b){const k=Math.min(1,p.t/.45),e=k*k*(3-2*k),[x,y]=pos(b);p.x=p.x0+(x-p.x0)*e;p.y=p.y0+(y-p.y0)*e;p.s=sc*(1-.5*e);p.L*=.9;p.Rr*=.9;return k<1}
+  p.vy+=1500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;return p.y<H+160});
+ rings=rings.filter(r=>(r.t+=dt)<.7&&B.has(r.id));
+}
+const col=()=>{const p=document.createElement('i');document.body.append(p);const k={};
+ for(const c of ['shade','ink','hub','hubi','red','on','wall','v0','v1','v2','v3','i0','i1','i2','i3']){p.style.color=`var(--${c})`;k[c]=getComputedStyle(p).color}p.remove();K=k};
+function piece(n,x,y,s,rot,sh,on){ // on: undefined = no test running
+ g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);
+ const F=c=>{g.fillStyle=sh?K.shade:c;g.strokeStyle=sh?K.shade:c};
+ const text=(t,c,dy=0,px=24)=>{if(sh)return;g.fillStyle=c;g.font=`600 ${px}px Jost,Futura,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,dy+1)};
+ g.lineJoin=g.lineCap='round';
+ if(n.t==='v'){
+  const i=Math.max(0,S.vs.indexOf(n.v))%4;g.beginPath();
+  if(i===0)g.arc(0,25,27,0,7);
+  if(i===1){g.moveTo(0,-4);g.bezierCurveTo(40,6,34,46,-6,62);g.bezierCurveTo(-34,42,-32,10,0,-4)}
+  if(i===2){g.moveTo(0,0);g.quadraticCurveTo(9,2,34,46);g.quadraticCurveTo(36,55,26,54);g.lineTo(-26,54);g.quadraticCurveTo(-36,55,-34,46);g.quadraticCurveTo(-9,2,0,0)}
+  if(i===3)g.roundRect(-25,-1,50,50,[8,24,8,24]);
+  g.closePath();F(K['v'+i]);
+  if(on===false&&!sh){g.fillStyle=K.wall;g.fill();g.lineWidth=5;g.stroke();text(n.v,K.ink,[25,28,36,24][i])}
+  else{g.fill();text(n.v,K['i'+i],[25,28,36,24][i])}
+ }else if(n.t==='c'){
+  F(n.v?K.on:K.ink);
+  if(n.v){g.beginPath();for(let k=0;k<24;k++){const r=k%2?22:33,a=k*Math.PI/12+(sh||calm?0:clock*.15);g.lineTo(Math.cos(a)*r,28+Math.sin(a)*r)}g.closePath();g.fill();text('T','#17130c',28)}
+  else{g.beginPath();g.arc(0,25,24,0,7);g.lineWidth=5;g.setLineDash([7,9]);g.stroke();g.setLineDash([]);text('F',K.ink,25)}
+ }else{
+  g.beginPath();g.arc(0,0,19,0,7);F(on?K.on:K.hub);g.fill();
+  if(!sh){g.strokeStyle=on?'#17130c':K.hubi;g.lineWidth=3.4;g.beginPath();
+   if(n.t==='&'){g.moveTo(-7.5,7);g.lineTo(0,-8);g.lineTo(7.5,7)}
+   else if(n.t==='|'){g.moveTo(-7.5,-7);g.lineTo(0,8);g.lineTo(7.5,-7)}
+   else{g.moveTo(-8,-3);g.lineTo(8,-3);g.lineTo(8,6)}
+   g.stroke()}
+ }
+ g.restore();
+}
+function wire(x1,y1,x2,y2,sh,on,hi){
+ g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=sh?K.shade:on?K.on:hi?K.red:K.ink;g.lineWidth=on||hi?4:2.2;g.stroke();
+ if(on&&!sh&&!calm){g.fillStyle=K.red;for(let k=0;k<2;k++){const p=(clock*.9+k/2)%1;g.beginPath();g.arc(x2+(x1-x2)*p,y2+(y1-y2)*p,4.5,0,7);g.fill()}}
+}
+function draw(n,sh,hi){
+ const b=B.get(n.id),[x,y]=pos(b),on=env?val(n,env):undefined;hi||=n.id===sel;
+ const th=b.ang+(calm?0:Math.sin(clock*.7+b.ph)*.022),c=Math.cos(th),s=Math.sin(th);
+ if(bin(n)){const e=(n.t==='&'?.14:-.14)*R;
+  for(const [k,ax] of [[n.a,-b.dl*U],[n.b,b.dr*U]]){
+   const ex=x+ax*c-e*s,ey=y+ax*s+e*c,[kx,ky]=pos(B.get(k.id)),kon=env&&val(k,env);
+   wire(ex,ey,kx,ky,sh,kon,hi);
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+ax*.62*c,y+ax*.62*s+(n.t==='&'?-.02:.02)*R,ex,ey);
+   g.strokeStyle=sh?K.shade:kon?K.on:hi?K.red:K.ink;g.lineWidth=5.5;g.lineCap='round';g.stroke();
+   draw(k,sh,hi)}
+ }else if(n.t==='n'){const [kx,ky]=pos(B.get(n.a.id));wire(x,y,kx,ky,sh,env&&val(n.a,env),hi);draw(n.a,sh,hi)}
+ piece(n,x,y,sc*b.s,bin(n)||n.t==='n'?0:b.sw*1.2+(calm?0:Math.sin(clock*1.1+b.ph)*.05),sh,on);
+ if(n.id===sel&&!sh){g.beginPath();g.arc(x,y,sc*19+7+(calm?0:Math.sin(clock*5)*2),0,7);g.strokeStyle=K.red;g.lineWidth=4;g.stroke()}
+}
+function paint(){
+ g.clearRect(0,0,W,H);if(!S.tree)return;
+ for(const sh of [true,false]){
+  g.save();if(sh)g.translate(24,30);
+  const r=B.get(S.tree.id),[x,y]=pos(r);wire(cx,top0,x,y,sh,env&&val(S.tree,env),false);
+  draw(S.tree,sh,false);
+  for(const p of bits){
+   if(p.confetti){g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=sh?K.shade:K[p.c];g.beginPath();p.k?g.arc(0,0,p.z,0,7):(g.moveTo(0,-p.z),g.lineTo(p.z,p.z),g.lineTo(-p.z,p.z));g.fill();g.restore();continue}
+   if(p.L+p.Rr>.02){g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.strokeStyle=sh?K.shade:K.ink;g.lineWidth=5;g.beginPath();g.moveTo(-p.L*U,0);g.lineTo(p.Rr*U,0);g.stroke();g.restore()}
+   piece(p.n,p.x,p.y,p.s,p.rot,sh)}
+  g.restore();
+ }
+ for(const r of rings){const [x,y]=pos(B.get(r.id)),k=r.t/.7;g.globalAlpha=1-k;g.strokeStyle=K.red;g.lineWidth=6*(1-k)+1;g.beginPath();g.arc(x,y+14*sc,20+70*k,0,7);g.stroke();g.globalAlpha=1}
+ if(env){const v=val(S.tree,env),y=top0+16;g.beginPath();g.arc(cx,y,15,0,7);g.fillStyle=v?K.on:K.hub;g.fill();g.fillStyle=v?'#17130c':K.hubi;g.font='600 17px Jost,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(v?'T':'F',cx,y+1)}
+ for(const e of $('#hubs').children){const b=B.get(+e.dataset.id);if(b){const [x,y]=pos(b);e.style.transform=`translate(${x}px,${y}px)`}}
+}
+let last=0;
+function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;
+ if(S.tree){tick(dt);place(S.tree,cx,top0+fit.hang,dt)}paint();requestAnimationFrame(frame)}
+// Moving the pointer over the mobile pushes it, like a hand through the air
+stage.addEventListener('pointermove',e=>{if(calm)return;const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,k=Math.max(-14,Math.min(14,e.movementX||0));
+ for(const b of B.values()){const [bx,by]=pos(b),d=Math.hypot(bx-x,by-y);if(d<110){b.sv+=k*.012*(1-d/110);b.av+=k*.006*(1-d/110)}}});
+function confetti(){if(calm)return;for(let i=0;i<46;i++)bits.push({confetti:1,x:rnd(0,W),y:rnd(-220,-10),vx:rnd(-50,50),vy:rnd(-260,60),rot:rnd(0,6),vr:rnd(-5,5),z:rnd(5,11),k:i%2,c:'v'+i%4,t:0})}
+
+// ---------- Interface ----------
+const node=id=>list(S.tree).find(n=>n.id===id);
+function hubs(){ // real buttons over the drawn joints, so touch, keyboard and screen readers all work
+ const box=$('#hubs'),had=box.contains(document.activeElement);
+ box.replaceChildren(...list(S.tree).filter(n=>bin(n)||n.t==='n').map(n=>{const e=document.createElement('button');e.dataset.id=n.id;
+  e.setAttribute('aria-label',t9.joint(n.t==='&'?'AND':n.t==='|'?'OR':'NOT',str(n)));e.setAttribute('aria-pressed',n.id===sel);
+  e.onclick=()=>{if(busy||won)return;choose(n.id===sel?0:n.id)};return e}));
+ if(had)(box.querySelector('[aria-pressed=true]')||box.firstChild)?.focus();
+}
+function choose(id){sel=id;$('#pick').hidden=true;clearHot();ping(id?2:0,.05);
+ for(const e of $('#hubs').children)e.setAttribute('aria-pressed',+e.dataset.id===sel);
+ say(id?t9.picked(str(node(id))):t9.pick);expr()}
+const say=t=>{$('#coach').textContent=t;fit()};
+const clearHot=()=>document.querySelectorAll('#rack .hot').forEach(e=>e.classList.remove('hot'));
+function expr(){const h=(n,topmost)=>{const k=x=>wrap(x,h(x)),s=n.t==='n'?'¬'+k(n.a):bin(n)?k(n.a)+(n.t==='&'?' ∧ ':' ∨ ')+k(n.b):str(n);return n.id===sel?`<mark>${s}</mark>`:s};$('#now').innerHTML=h(S.tree)}
+function table(){
+ const vs=S.vs,cls=v=>v?'':'f',tf=v=>v?'T':'F';
+ $('#tt').innerHTML=`<table dir="ltr"><thead><tr>${vs.map(v=>`<th>${v}</th>`).join('')}<th>${t9.before}</th><th>${t9.now}</th></tr></thead><tbody>${rows(vs).map((r,i)=>{const a=val(S.start,r),b=val(S.tree,r);
+  return`<tr data-i="${i}">${vs.map((v,j)=>`<td class="${cls(r[v])}">${j?tf(r[v]):`<button aria-label="${t9.test(tfs(vs,r))}">${tf(r[v])}</button>`}</td>`).join('')}<td class="res ${cls(a)}">${tf(a)}</td><td class="res ${cls(b)}">${tf(b)}</td></tr>`}).join('')}</tbody></table>`;
+ live();
+}
+const live=()=>{const i=env?rows(S.vs).findIndex(r=>S.vs.every(v=>r[v]===env[v])):-1;document.querySelectorAll('#tt tbody tr').forEach((r,j)=>r.classList.toggle('live',i===j))};
+$('#tt').onclick=e=>{const r=e.target.closest('tr[data-i]');if(!r||busy)return;env=r.classList.contains('live')?null:rows(S.vs)[r.dataset.i];live();ping(env&&val(S.tree,env)?7:0,.07);
+ if(env&&!won)say(t9.live(tfs(S.vs,env),val(S.tree,env)?'T':'F'))};
+function render(){
+ const a=count(S.start),b=count(S.tree),pc=a?Math.round((a-b)/a*100):0;
+ $('#ops strong').textContent=b;$('#ops span').textContent=t9.from(a,pc);
+ $('#pegs').innerHTML=Array.from({length:Math.max(a,b)},(_,i)=>`<b class="${i<b?'':'off'}"></b>`).join('');
+ $('#log').innerHTML=[`<li><b>${t9.start}</b><span>${str(S.start)}</span></li>`,...S.log.map(l=>`<li><b>${lawTag(l.law)}</b><span>≡ ${l.s}</span></li>`)].join('');$('#log').scrollTop=1e6;
+ $('#undo').disabled=$('#again').disabled=!S.log.length||busy;$('#hint').disabled=busy;$('#auto').textContent=t9.auto(busy);
+ expr();table();
+}
+// Arabic names carry the English one beside them, since most course books use it
+const lawTag=i=>t9.law(i)+(lang==='ar'?` <small dir="ltr">${LAWS[i][0]}</small>`:'');
+function nav(){
+ $('#nav').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" aria-current="${i===S.lvl}" aria-label="${t9.puzzle(i+1,t9.level(i)[0],best[i])}">${i+1}<i>${'<b></b>'.repeat(best[i]||0)}</i></button>`).join('')+`<button data-l="${LEVELS.length}" aria-current="${own()}">${t9.own}</button>`;
+ const c=$('#nav [aria-current=true]')?.getBoundingClientRect(),v=$('#nav').getBoundingClientRect();if(c)$('#nav').scrollLeft+=c.left+c.width/2-v.left-v.width/2;
+}
+function rack(){
+ const u=unlocked(),prev=S.lvl&&!own()?LEVELS[S.lvl-1][2]:own()?10:0;
+ $('#rack').innerHTML=LAWS.map((l,i)=>`<button data-law="${i}" class="${i>=prev&&i<u?'fresh':''}" aria-disabled="${i>=u}" title="${l[1].join('   ')}"><b>${lawTag(i)}</b><span class="math">${l[1].map(f=>`<i style="font-style:normal">${f}</i>`).join('')}</span></button>`).join('');
+}
+const caption=()=>{const [a,b]=own()?[t9.own,'']:t9.level(S.lvl);$('#cap h2').textContent=a;$('#cap p').textContent=b};
+function hang(tree,lvl){
+ run++;busy=won=helped=false;sel=0;env=null;S={...S,lvl,start:tree,hist:[],log:[],vs:vars(tree),same:null};B.clear();bits=[];rings=[];delete body.dataset.hung;
+ const L=LEVELS[lvl];$('#own').hidden=!!L;$('#win').hidden=true;$('#foot').hidden=false;$('#pick').hidden=true;
+ caption();
+ if(L)goal={ops:solve(tree,L[2]).ops,par:L[3],proven:true};else{const s=solve(tree);goal={ops:s.ops,par:s.path.length,proven:s.proven}}
+ setTree(tree);nav();rack();
+ say(count(tree)<=goal.ops?t9.short:t9.pick);render();
+}
+function load(i){
+ if(i<LEVELS.length)return hang(parse(LEVELS[i][1]),i);
+ try{const t=parse($('#exp').value);
+  if(vars(t).length>4)fail('vars');
+  if(count(t)>16)fail('ops',count(t));
+  $('#err').hidden=true;hang(t,LEVELS.length);
+ }catch(e){if(!own())hang(parse('P AND (P OR Q)'),LEVELS.length);if(!e.k)throw e;$('#err').textContent=t9.err[e.k](...e.a);$('#err').hidden=false;fit()}
+}
+function apply(m){
+ const shrink=count(S.tree)-count(m.tree);
+ S.hist.push(S.tree);setTree(m.tree,m);S.log.push({law:m.law,s:str(S.tree)});
+ if(sel&&!(node(sel)&&(bin(node(sel))||node(sel).t==='n')))sel=0;
+ hubs();$('#pick').hidden=true;clearHot();ping(m.law);
+ say(t9.did(t9.law(m.law),shrink));
+ render();
+ if(count(S.tree)<=goal.ops&&count(S.tree)<count(S.start))finish();
+}
+function useLaw(i,btn){
+ if(busy||won)return;
+ const nope=t=>{btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');ping(0,.05);say(t)};
+ if(i>=unlocked())return nope(t9.locked(t9.law(i),LEVELS.findIndex(l=>l[2]>i)+1));
+ if(!sel)return nope(t9.first);
+ const n=node(sel),ms=moves(S.tree,sel).filter(m=>m.law===i);
+ if(!ms.length){const b=B.get(sel);b.av+=1.6;return nope(t9.no(t9.law(i),t9.need(i),...(bin(n)?[str(n.a),str(n.b)]:[str(n.a)])))}
+ if(ms.length===1)return apply(ms[0]);
+ say(t9.many(t9.law(i)));
+ $('#pick').replaceChildren(...ms.map(m=>{const b=document.createElement('button');b.className='btn math';b.dir='ltr';b.textContent=str(m.tree);b.onclick=()=>apply(m);return b}));
+ $('#pick').hidden=false;$('#pick').style.marginBottom='8px';fit();
+}
+function winText(){
+ const n=S.log.length,a=count(S.start),b=count(S.tree),x=str(S.tree);
+ $('#win h2').textContent=t9.head(helped==='auto'?'auto':n<=goal.par&&!helped?'best':'',x);
+ $('#win p').textContent=t9.won(`${str(S.start)} ≡ ${x}`,a,b,Math.round((a-b)/a*100),n,goal.par,S.same,rows(S.vs).length,goal.proven);
+ $('#next').hidden=own();$('#next').textContent=t9.next(S.lvl===LEVELS.length-1);
+}
+async function finish(){
+ const me=++run;busy=won=true;sel=0;render();hubs();$('#coach').textContent=t9.checking;
+ await wait(calm?0:900);
+ const rs=rows(S.vs),trs=document.querySelectorAll('#tt tbody tr');let same=0;
+ for(let i=0;i<rs.length;i++){if(me!==run)return;env=rs[i];live();if(val(S.start,env)===val(S.tree,env)){same++;trs[i].classList.add('ok')}ping(i,.05);await wait(calm?0:Math.min(420,2400/rs.length))}
+ if(me!==run)return;env=null;live();busy=false;
+ const n=S.log.length,stars=helped==='auto'?0:Math.max(1,3-(helped?1:0)-(n>goal.par?1:0)-(n>goal.par+2?1:0));
+ if(!own()&&stars>(best[S.lvl]||0)){best[S.lvl]=stars;try{localStorage.logicMobile=JSON.stringify(best)}catch{}}
+ S.same=same;winText();
+ $('#foot').hidden=true;$('#win').hidden=false;nav();fit();confetti();[0,3,5].forEach((k,i)=>setTimeout(()=>ping(k+2,.1),i*110));
+}
+$('#hint').onclick=()=>{
+ if(busy||won)return;const m=solve(S.tree,unlocked()).path[0];
+ if(!m)return say(t9.stuck);
+ helped||=true;choose(m.id);document.querySelector(`[data-law="${m.law}"]`).classList.add('hot');say(t9.try(t9.law(m.law),str(node(m.id))));
+};
+async function auto(){
+ if(busy){run++;busy=false;clearHot();render();return say(t9.stopped)}
+ const path=solve(S.tree,unlocked()).path;if(!path.length)return say(t9.done);
+ const me=++run;busy=true;helped='auto';env=null;$('#pick').hidden=true;render();
+ for(const m of path){
+  sel=m.id;clearHot();document.querySelector(`[data-law="${m.law}"]`).classList.add('hot');expr();say(t9.fits(t9.law(m.law),str(node(m.id))));
+  await wait(1500);if(me!==run)return;sel=0;apply(m);if(won)return;await wait(1100);if(me!==run)return;
+ }
+ busy=false;render();
+}
+$('#auto').onclick=auto;
+$('#undo').onclick=()=>{if(!S.log.length||busy)return;S.log.pop();sel=0;$('#pick').hidden=true;clearHot();setTree(S.hist.pop());say(t9.undone);render()};
+$('#again').onclick=$('#replay').onclick=()=>hang(S.start,S.lvl);
+$('#next').onclick=()=>load(S.lvl+1);
+$('#nav').onclick=e=>{const b=e.target.closest('[data-l]');b&&load(+b.dataset.l)};
+$('#rack').onclick=e=>{const b=e.target.closest('[data-law]');b&&useLaw(+b.dataset.law,b)};
+$('#own').onsubmit=e=>{e.preventDefault();load(LEVELS.length)};
+$('#ex').innerHTML=EX.map(x=>`<button type="button">${x}</button>`).join('');
+$('#ex').onclick=e=>{if(e.target.tagName==='BUTTON'){$('#exp').value=e.target.textContent;load(LEVELS.length)}};
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent=t9.sound(sound);e.target.setAttribute('aria-pressed',sound)};
+$('#play').onclick=()=>{body.className='';load(Math.max(0,LEVELS.findIndex((_,i)=>!best[i])))};
+$('#toOwn').onclick=()=>{body.className='';load(LEVELS.length)};
+$('#home').onclick=()=>intro();
+
+// Opening: the guide's own example takes itself apart, then hangs again
+async function intro(){
+ body.className='start';
+ const me=++run,b=$('#demo b'),s=$('#demo span');busy=won=false;sel=0;env=null;
+ for(;;){
+  const t=parse(LEVELS[8][1]);S={...S,start:t,hist:[],log:[],vs:vars(t)};B.clear();bits=[];delete body.dataset.hung;setTree(t);
+  b.textContent='';s.textContent=str(t);if(calm)return;
+  await wait(3200);
+  for(const m of solve(t).path){if(me!==run)return;sel=m.id;b.innerHTML=t9.law(m.law);await wait(1300);if(me!==run)return;sel=0;setTree(m.tree,m);s.textContent='≡ '+str(m.tree);await wait(1700)}
+  await wait(1800);if(me!==run)return;
+ }
+}
+function speak(l){
+ lang=l;t9=TEXT[l];const d=document.documentElement;d.lang=l;d.dir=t9.dir;document.title=t9.title;try{localStorage.logicMobileLang=l}catch{}
+ for(const k in t9.ui)$(k).textContent=t9.ui[k];
+ for(const k in t9.aria)$(k).setAttribute('aria-label',t9.aria[k]);
+ document.querySelectorAll('.lang').forEach(b=>{b.textContent=t9.other;b.lang=l==='ar'?'en':'ar'});
+ $('#snd').textContent=t9.sound(sound);$('#err').hidden=true;
+ if(S.tree&&!body.className){caption();nav();rack();hubs();const ticked=$('#tt .ok');render();if(ticked)document.querySelectorAll('#tt tbody tr').forEach(r=>r.classList.add('ok'));$('#coach').textContent=sel?t9.picked(str(node(sel))):t9.pick;if(won&&S.same!=null)winText()}
+ fit();
+}
+document.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{const l=lang==='ar'?'en':'ar';speak(l);try{location.hash=l}catch{}});
+const asked=()=>/^#(ar|en)$/.exec(location.hash)?.[1];
+addEventListener('hashchange',()=>{const l=asked();l&&l!==lang&&speak(l)});
+let kept;try{kept=localStorage.logicMobileLang}catch{}
+speak(asked()||(kept==='ar'?'ar':'en'));
+new ResizeObserver(()=>fit()).observe(stage);
+document.fonts?.ready.then(()=>fit());
+const recolor=()=>{col()};col();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',recolor);
+new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+requestAnimationFrame(frame);
+
+// Keep a game in progress when the page is republished
+const h=window.claude?.hot;
+h?.snapshot?.(()=>body.className?null:{lvl:S.lvl,exp:$('#exp').value,start:str(S.start),log:S.log});
+const begin=d=>{
+ if(!d?.start)return intro();
+ body.className='';$('#exp').value=d.exp||'';hang(parse(d.start),d.lvl);
+ if(d.log?.length){const t=[d.start,...d.log.map(l=>l.s)].map(parse);S.hist=t.slice(0,-1);S.log=d.log;setTree(t.at(-1));render()}
+};
+h?.ready?h.ready(begin):begin(h?.data);
+}
+</script>
+</body>
+</html>
